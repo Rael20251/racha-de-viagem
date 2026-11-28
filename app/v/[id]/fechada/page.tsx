@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect } from "react";
+import { confetti } from "@/lib/confetti";
+import { CountUp } from "@/components/count-up";
+import { TripScene, tripTheme } from "@/components/trip-theme";
 import { MessageCircle, PartyPopper } from "lucide-react";
-import { Amount } from "@/components/amount";
 import { Avatar } from "@/components/avatar";
 import { PageShell } from "@/components/page-shell";
 import { Loading, TripNotFound } from "@/components/states";
@@ -17,6 +20,10 @@ import { tripUrl, whatsappUrl } from "@/lib/share";
 export default function Closed() {
   const { id } = useParams<{ id: string }>();
   const { loading, trip } = useTrip(id);
+  const ready = !loading && !!trip;
+  useEffect(() => {
+    if (ready) confetti(150);
+  }, [ready]);
 
   if (loading) return <Loading />;
   if (!trip) return <TripNotFound />;
@@ -41,19 +48,23 @@ export default function Closed() {
       }
     >
       <div className="flex flex-1 flex-col justify-center pt-10">
-        <Card className="flex flex-col items-center gap-4 border-transparent bg-brand px-6 py-10 text-center text-white">
-          <span className="inline-flex size-16 items-center justify-center rounded-full bg-white/15">
+        <Card
+          className="ticket relative flex flex-col items-center gap-4 overflow-hidden border-transparent px-6 py-10 text-center text-white"
+          style={{ background: tripTheme(trip.kind).bg, ["--ticket-cut" as string]: "50%" }}
+        >
+          <TripScene kind={trip.kind} className="pointer-events-none absolute -top-2 -right-6 w-52 opacity-80" />
+          <span className="pop relative inline-flex size-16 items-center justify-center rounded-full bg-white/15">
             <PartyPopper className="size-8" aria-hidden />
           </span>
-          <h1 className="font-display text-2xl font-bold">Conta fechada!</h1>
+          <h1 className="relative font-display text-3xl font-extrabold">Conta fechada!</h1>
           <p className="text-white/90">{trip.name}</p>
-          <Amount cents={total} size="xl" />
+          <CountUp cents={total} className="font-display text-5xl font-bold tracking-tight" />
           <p className="text-white/90">
             {n} Pix e todo mundo ficou quite
           </p>
           <div className="flex -space-x-2">
             {trip.people.map((p, i) => (
-              <Avatar key={p.id} name={p.name} index={i} className="ring-2 ring-brand" />
+              <Avatar key={p.id} name={p.name} index={i} className="ring-2 ring-white/30" />
             ))}
           </div>
         </Card>

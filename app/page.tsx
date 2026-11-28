@@ -8,6 +8,8 @@ import { Avatar } from "@/components/avatar";
 import { kindMeta } from "@/components/kind";
 import { PageShell } from "@/components/page-shell";
 import { RoadArt } from "@/components/states";
+import { Postcards } from "@/components/postcards";
+import { tripTheme } from "@/components/trip-theme";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { accountsEnabled, signOut, userName, useUser } from "@/lib/auth";
@@ -97,19 +99,22 @@ export default function Home() {
           <p className="text-lg text-muted">
             Um link no grupo, cada um lança o que pagou e no fim o app diz quem paga quem. Sem planilha, sem climão.
           </p>
-          <RoadArt className="mx-auto w-full max-w-xs" />
+          <Postcards />
         </section>
       )}
 
       {trips.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-display text-lg font-extrabold">Suas viagens</h2>
-          {trips.map((t) => {
+          {trips.map((t, i) => {
             const { Icon, label } = kindMeta(t.kind);
             return (
-              <Link key={t.id} href={`/v/${t.id}`} className="block">
+              <Link key={t.id} href={`/v/${t.id}`} className="rise block" style={{ animationDelay: `${i * 60}ms` }}>
                 <Card className="flex items-center gap-3 transition-colors hover:border-brand">
-                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-sun">
+                  <span
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl"
+                    style={{ background: tripTheme(t.kind).bg, color: tripTheme(t.kind).accent }}
+                  >
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -134,7 +139,7 @@ export default function Home() {
         !user && (
           <ol className="grid gap-2">
             {STEPS.map((s) => (
-              <li key={s.n} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-card p-3">
+              <li key={s.n} className="rise flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-card p-3">
                 <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sun-soft font-display text-lg font-extrabold text-[#6E4A00]">
                   {s.n}
                 </span>

@@ -8,11 +8,12 @@ import { Loading, TripNotFound } from "@/components/states";
 import { TransferCard } from "@/components/transfer-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { personIndex, useTrip } from "@/hooks/use-trip";
 import { settle, transferKey } from "@/lib/settle";
 import { closeTrip, setPaid } from "@/lib/store";
+import { confetti } from "@/lib/confetti";
 
 export default function CloseBill() {
   const { id } = useParams<{ id: string }>();
@@ -49,7 +50,11 @@ export default function CloseBill() {
         toIndex={personIndex(tripNow, to.id)}
         paid={!!tripNow.paid[key]}
         mode={mode}
-        onTogglePaid={() => setPaid(tripNow.id, key, !tripNow.paid[key]).catch(fail)}
+        onTogglePaid={() => {
+          const nowPaid = !tripNow.paid[key];
+          if (nowPaid) confetti(paidCount + 1 === n ? 140 : 45);
+          setPaid(tripNow.id, key, nowPaid).catch(fail);
+        }}
       />
     );
   };
@@ -89,11 +94,21 @@ export default function CloseBill() {
       ) : (
         <>
           <section className="flex flex-col gap-3">
-            <p className="font-display text-2xl font-bold">
-              {n} Pix e todo mundo fica quite
+            <p className="font-display text-2xl font-extrabold">
+              {allPaid ? "Todo mundo quite! 🎉" : `${n} Pix e todo mundo fica quite`}
             </p>
             <div className="flex flex-col gap-2">
-              <Progress value={(paidCount / n) * 100} aria-label="Pix pagos" />
+              <div className="flex gap-1.5" role="img" aria-label={`${paidCount} de ${n} Pix pagos`}>
+                {transfers.map((t) => (
+                  <span
+                    key={transferKey(t)}
+                    className={cn(
+                      "h-3 flex-1 rounded-full transition-colors duration-500",
+                      trip.paid[transferKey(t)] ? "bg-gradient-to-r from-brand to-[#3aa38a]" : "bg-line",
+                    )}
+                  />
+                ))}
+              </div>
               <p className="text-sm font-semibold text-muted">
                 {paidCount} de {n} {paidCount === 1 ? "pago" : "pagos"}
               </p>
