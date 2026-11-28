@@ -1,24 +1,32 @@
 @import "tailwindcss";
 
-/* Cores e medidas do Racha da Viagem */
+/*
+  Identidade do Racha da Viagem: "cartão de embarque" de viagem brasileira.
+  Areia no fundo, verde-mar como cor principal, coral de pôr do sol para a ação
+  principal e amarelo de sol para destaques. Números sempre tabulares.
+*/
 @theme inline {
-  --color-background: #f6f7f4;
-  --color-card: #ffffff;
-  --color-line: #e2e6e0;
-  --color-ink: #16201b;
-  --color-muted: #5a665f;
-  --color-brand: #0b6b58;
-  --color-brand-dark: #08513f;
-  --color-brand-soft: #e4f1ec;
-  --color-owe: #8e3a10;
-  --color-owe-soft: #fbeadf;
+  --color-background: #f4eee3;
+  --color-card: #fffcf6;
+  --color-line: #e6dccb;
+  --color-ink: #1d1a16;
+  --color-muted: #675d51;
+  --color-brand: #0f5b4c;
+  --color-brand-dark: #0a4237;
+  --color-brand-soft: #dcebe2;
+  --color-sun: #f3b23f;
+  --color-sun-soft: #fdf0d3;
+  --color-coral: #c4402a;
+  --color-coral-dark: #a33320;
+  --color-owe: #a8381d;
+  --color-owe-soft: #fbe4da;
   --color-danger: #a1271b;
 
-  --radius-card: 18px;
+  --radius-card: 20px;
   --radius-btn: 14px;
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), system-ui, sans-serif;
 }
 
 :root {
@@ -33,9 +41,59 @@ body {
   background: var(--color-background);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* Bilhete: cortes redondos nas laterais, na altura da linha picotada */
+.ticket {
+  --notch: 11px;
+  --cut: var(--ticket-cut, 62%);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--cut), #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--cut), #0000 98%, #000) right / 51% 100% no-repeat;
+}
+
+.perforation {
+  border-top: 2px dashed currentColor;
+  opacity: 0.35;
+}
+
+/* Carimbo de "pago" */
+.stamp {
+  transform: rotate(-8deg);
+  border: 2.5px solid currentColor;
+  border-radius: 10px;
+  letter-spacing: 0.12em;
+}
+
+/* Carregando: brilho suave */
+.skeleton {
+  background: linear-gradient(90deg, #ebe2d2 0%, #f6f0e5 50%, #ebe2d2 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+  border-radius: 12px;
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Confirmação rápida (copiar Pix, marcar pago) */
+@keyframes pop {
+  0% { transform: scale(0.9); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 0.28s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .pop { animation: none; }
 }

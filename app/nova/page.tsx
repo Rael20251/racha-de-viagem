@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { KINDS } from "@/components/kind";
@@ -12,10 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { newId } from "@/lib/id";
 import { store } from "@/lib/store";
+import { accountsEnabled, useUser } from "@/lib/auth";
+import { Loading } from "@/components/states";
 import type { Trip, TripKind } from "@/lib/types";
 
 export default function NewTrip() {
   const router = useRouter();
+  const { loading, user } = useUser();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<TripKind>("viagem");
   const [startDate, setStartDate] = useState("");
@@ -26,6 +29,12 @@ export default function NewTrip() {
   ]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // criar viagem pede conta (os amigos não precisam)
+  const needsLogin = accountsEnabled && !loading && !user;
+  useEffect(() => {
+    if (needsLogin) router.replace("/entrar?volta=/nova&modo=criar");
+  }, [needsLogin, router]);
 
   const filled = people.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name);
 
@@ -56,6 +65,8 @@ export default function NewTrip() {
       setError(err instanceof Error ? err.message : "Não deu para criar. Tente de novo");
     }
   }
+
+  if (accountsEnabled && (loading || !user)) return <Loading />;
 
   return (
     <form onSubmit={submit} noValidate>

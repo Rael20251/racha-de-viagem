@@ -113,6 +113,8 @@ export function createLocalStore(): LocalStore {
     removePerson: (id, pid) => update(id, (t) => applyRemovePerson(t, pid)),
     setPixKey: (id, pid, key, type) => update(id, (t) => applySetPix(t, pid, key, type)),
     async releasePix() {},
+    async joinTrip() {},
+    async claimCreatedTrips() {},
     async uploadReceipt(_id, _eid, dataUrl) {
       return dataUrl; // só no aparelho: a foto fica junto da viagem
     },

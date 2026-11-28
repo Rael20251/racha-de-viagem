@@ -10,9 +10,12 @@ export function PageShell({
   back,
   children,
   footer,
+  actions,
   className,
 }: {
   title?: string;
+  /** botões no canto direito do topo */
+  actions?: React.ReactNode;
   back?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -20,7 +23,7 @@ export function PageShell({
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
-      {(title || back) && (
+      {(title || back || actions) && (
         <header className="flex items-center gap-2 px-4 pt-4 pb-2">
           {back && (
             <Link
@@ -31,12 +34,13 @@ export function PageShell({
               <ArrowLeft className="size-6" />
             </Link>
           )}
-          {title && <h1 className="font-display text-xl font-bold">{title}</h1>}
+          {title && <h1 className="font-display text-xl font-extrabold">{title}</h1>}
+          {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
         </header>
       )}
       <main className={cn("flex flex-1 flex-col gap-4 px-4 pb-6", className)}>{children}</main>
       {footer && (
-        <div className="sticky bottom-0 border-t border-line bg-background/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="sticky bottom-0 bg-gradient-to-t from-background via-background/95 to-background/0 px-4 pt-5 pb-[max(14px,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-2">{footer}</div>
         </div>
       )}

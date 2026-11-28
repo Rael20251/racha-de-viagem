@@ -16,7 +16,9 @@ export function useTrip(id: string) {
 
   const load = useCallback(async () => {
     try {
-      const [trip, meId] = await Promise.all([store.getTrip(id), me.get(id)]);
+      const [trip, localMe] = await Promise.all([store.getTrip(id), me.get(id)]);
+      // com conta, a nuvem já sabe quem eu sou (vale em qualquer aparelho)
+      const meId = trip?.meId ?? localMe;
       if (alive.current) setState({ loading: false, trip, meId, error: null });
     } catch (e) {
       if (alive.current)

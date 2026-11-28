@@ -58,6 +58,9 @@ export interface Trip {
   createdAt: string;
   /** só nas viagens que vieram da nuvem */
   updatedAt?: string;
+  /** Vem da nuvem quando quem está usando tem conta */
+  meId?: string;
+  isCreator?: boolean;
 }
 
 export interface Transfer {

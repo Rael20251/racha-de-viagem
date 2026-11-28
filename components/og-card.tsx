@@ -1,8 +1,8 @@
 // Desenho da imagem de prévia do link (gerada pelo servidor com next/og)
 
 const AVATAR = [
-  ["#E4F1EC", "#0B6B58"],
-  ["#FBEADF", "#8E3A10"],
+  ["#DCEBE2", "#0F5B4C"],
+  ["#FBE4DA", "#A8381D"],
   ["#E5ECF8", "#264B8C"],
   ["#F3E6F5", "#7A2E86"],
   ["#FFF3CC", "#6B5000"],
@@ -17,7 +17,7 @@ export function OgCard({ title, subtitle, people = [] }: { title: string; subtit
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        background: "#F6F7F4",
+        background: "#F4EEE3",
         padding: 64,
         fontFamily: "sans-serif",
       }}
@@ -28,15 +28,15 @@ export function OgCard({ title, subtitle, people = [] }: { title: string; subtit
             width: 56,
             height: 56,
             borderRadius: 16,
-            background: "#0B6B58",
+            background: "#0F5B4C",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <div style={{ width: 28, height: 28, borderRadius: 14, border: "6px solid #E4F1EC" }} />
+          <div style={{ width: 28, height: 28, borderRadius: 14, border: "6px solid #DCEBE2" }} />
         </div>
-        <div style={{ fontSize: 30, fontWeight: 700, color: "#0B6B58", letterSpacing: 1 }}>RACHA DA VIAGEM</div>
+        <div style={{ fontSize: 30, fontWeight: 700, color: "#0F5B4C", letterSpacing: 1 }}>RACHA DA VIAGEM</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ fontSize: 76, fontWeight: 700, color: "#16201B", lineHeight: 1.05 }}>{title}</div>

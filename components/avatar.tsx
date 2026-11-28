@@ -2,11 +2,11 @@ import { cn } from "@/lib/utils";
 
 // Pares fundo/texto com contraste acima de 4.5:1.
 const PALETTE: [string, string][] = [
-  ["#E4F1EC", "#0B6B58"],
-  ["#FBEADF", "#8E3A10"],
+  ["#DCEBE2", "#0F5B4C"],
+  ["#FBE4DA", "#A8381D"],
   ["#E5ECF8", "#264B8C"],
   ["#F3E6F5", "#7A2E86"],
-  ["#FFF3CC", "#6B5000"],
+  ["#FDF0D3", "#6E4A00"],
   ["#E3F2F7", "#145E73"],
   ["#FBE4E8", "#9A1F3B"],
   ["#ECEAF9", "#4636A0"],

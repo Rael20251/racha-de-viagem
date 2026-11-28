@@ -42,7 +42,7 @@ export default function TripSettings() {
     setKind(trip.kind);
     setStartDate(trip.startDate ?? "");
     setEndDate(trip.endDate ?? "");
-    setCreator(isCreator(trip.id));
+    setCreator(!!trip.isCreator || isCreator(trip.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trip?.id]);
 

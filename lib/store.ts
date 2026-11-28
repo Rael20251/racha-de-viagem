@@ -24,6 +24,10 @@ export interface TripStore {
   removePerson(tripId: string, personId: string): Promise<void>;
   /** Cadastra a chave Pix (só o aparelho que cadastrou primeiro pode trocar). */
   setPixKey(tripId: string, personId: string, key?: string, type?: PixKeyType): Promise<void>;
+  /** Liga a conta de quem organiza à pessoa escolhida (sem conta, não faz nada). */
+  joinTrip(tripId: string, personId: string): Promise<void>;
+  /** Viagens criadas neste aparelho antes de entrar na conta passam para a conta. */
+  claimCreatedTrips(): Promise<void>;
   /** Quem criou a viagem libera a chave de alguém para ser cadastrada de novo. */
   releasePix(tripId: string, personId: string): Promise<void>;
   /** `by`: id de quem está lançando ou editando */
@@ -72,6 +76,8 @@ export const store: TripStore & { forgetTrip(tripId: string): Promise<void> } = 
   removePerson: (id, pid) => pick(id).removePerson(id, pid),
   setPixKey: (id, pid, key, type) => pick(id).setPixKey(id, pid, key, type),
   releasePix: (id, pid) => pick(id).releasePix(id, pid),
+  joinTrip: (id, pid) => pick(id).joinTrip(id, pid),
+  claimCreatedTrips: () => (cloud ? cloud.claimCreatedTrips() : local.claimCreatedTrips()),
   upsertExpense: (id, e, by) => pick(id).upsertExpense(id, e, by),
   deleteExpense: (id, eid) => pick(id).deleteExpense(id, eid),
   setPaid: (id, k, v) => pick(id).setPaid(id, k, v),

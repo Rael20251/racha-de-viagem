@@ -9,7 +9,9 @@ e o app atualiza sozinho quando alguém lança um gasto. A viagem de exemplo fic
 ## Banco de dados (Supabase)
 
 - O banco está em `supabase/migrations/`. Para recriar, cole cada arquivo no SQL Editor do Supabase,
-  na ordem (`001_inicio.sql`, depois `002_melhorias.sql`), e clique em Run.
+  na ordem (`001_inicio.sql`, `002_melhorias.sql`, `003_contas.sql`), e clique em Run.
+- Conta (e-mail e senha) só para quem organiza: criar viagem pede conta; os amigos entram pelo link sem cadastro.
+  Na fase de teste, a confirmação por e-mail fica desligada (Supabase → Authentication → Sign In / Providers → Email).
 - As fotos das notas ficam no Storage, na pasta pública `notas` (criada pelo `002`).
 - Cada aparelho guarda um código secreto próprio; o banco só guarda uma impressão dele. É assim que
   só o celular de quem cadastrou a chave Pix pode trocá-la, e só quem criou a viagem pode apagá-la.

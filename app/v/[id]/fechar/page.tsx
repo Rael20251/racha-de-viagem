@@ -28,6 +28,31 @@ export default function CloseBill() {
   const paidCount = transfers.filter((t) => trip.paid[transferKey(t)]).length;
   const allPaid = paidCount === transfers.length;
   const n = transfers.length;
+  const myPays = meId ? transfers.filter((t) => t.fromId === meId) : [];
+  const myReceives = meId ? transfers.filter((t) => t.toId === meId) : [];
+  const others = transfers.filter((t) => !meId || (t.fromId !== meId && t.toId !== meId));
+  const tripNow = trip;
+
+  // eslint-disable-next-line react/display-name -- função que monta cada cartão, não um componente
+  const card = (mode: "pay" | "receive" | "other") => (t: (typeof transfers)[number]) => {
+    const key = transferKey(t);
+    const from = tripNow.people.find((p) => p.id === t.fromId)!;
+    const to = tripNow.people.find((p) => p.id === t.toId)!;
+    return (
+      <TransferCard
+        key={key}
+        tripId={tripNow.id}
+        transfer={t}
+        from={from}
+        to={to}
+        fromIndex={personIndex(tripNow, from.id)}
+        toIndex={personIndex(tripNow, to.id)}
+        paid={!!tripNow.paid[key]}
+        mode={mode}
+        onTogglePaid={() => setPaid(tripNow.id, key, !tripNow.paid[key]).catch(fail)}
+      />
+    );
+  };
 
   async function finish() {
     if (!trip) return;
@@ -75,25 +100,42 @@ export default function CloseBill() {
             </div>
           </section>
 
-          {transfers.map((t) => {
-            const key = transferKey(t);
-            const from = trip.people.find((p) => p.id === t.fromId)!;
-            const to = trip.people.find((p) => p.id === t.toId)!;
-            return (
-              <TransferCard
-                key={key}
-                tripId={trip.id}
-                transfer={t}
-                from={from}
-                to={to}
-                fromIndex={personIndex(trip, from.id)}
-                toIndex={personIndex(trip, to.id)}
-                paid={!!trip.paid[key]}
-                isMe={meId === to.id}
-                onTogglePaid={() => setPaid(trip.id, key, !trip.paid[key]).catch(fail)}
-              />
-            );
-          })}
+          {!meId && (
+            <Card className="flex flex-col gap-3 text-center">
+              <p className="font-semibold">Diga quem é você para ver o seu Pix.</p>
+              <Button asChild>
+                <Link href={`/v/${trip.id}/quem-e-voce`}>Escolher meu nome</Link>
+              </Button>
+            </Card>
+          )}
+
+          {meId && myPays.length === 0 && myReceives.length === 0 && (
+            <Card className="flex flex-col items-center gap-2 py-6 text-center">
+              <CircleCheck className="size-8 text-brand" aria-hidden />
+              <p className="font-semibold">Você não deve nada e não tem nada para receber.</p>
+            </Card>
+          )}
+
+          {myPays.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-display text-lg font-bold">Você paga</h2>
+              {myPays.map(card("pay"))}
+            </section>
+          )}
+
+          {myReceives.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-display text-lg font-bold">Você recebe</h2>
+              {myReceives.map(card("receive"))}
+            </section>
+          )}
+
+          {others.length > 0 && (
+            <section className="flex flex-col gap-1">
+              <h2 className="font-display text-lg font-bold">{meId ? "Entre os outros" : "Quem paga quem"}</h2>
+              <Card className="flex flex-col divide-y divide-line py-1">{others.map(card("other"))}</Card>
+            </section>
+          )}
 
           <p className="text-center text-sm text-muted">
             O Pix vai direto para a chave de cada um. O dinheiro nunca passa pelo app.

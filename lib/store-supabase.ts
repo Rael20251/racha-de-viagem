@@ -2,10 +2,10 @@
 // O app só chama as funções do banco (supabase/schema.sql); as tabelas ficam fechadas.
 // Cada viagem vista fica copiada no aparelho (localStorage) para abrir sem internet.
 
-import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { LocalStore } from "./store-local";
-import { supabaseConfig } from "./supabase-config";
-import { deviceSecret } from "./device";
+import { supabase } from "./auth";
+import { deviceSecret, isCreator } from "./device";
 import type { TripStore } from "./store";
 import type { Trip } from "./types";
 
@@ -16,11 +16,9 @@ export class OfflineError extends Error {
 }
 
 export function createSupabaseStore(local: LocalStore): TripStore | null {
-  if (!supabaseConfig) return null;
-  const { url, key } = supabaseConfig;
-
-  let client: SupabaseClient | null = null;
-  const db = () => (client ??= createClient(url, key, { auth: { persistSession: false } }));
+  const sb = supabase();
+  if (!sb) return null;
+  const db = () => sb;
 
   const channels = new Map<string, { channel: RealtimeChannel; listeners: Set<() => void> }>();
 
@@ -63,11 +61,15 @@ export function createSupabaseStore(local: LocalStore): TripStore | null {
     },
     async listTrips() {
       const ids = local.ids();
-      if (ids.length === 0) return [];
       try {
-        const { data, error } = await db().rpc("get_trips", { p_ids: ids });
-        if (error) throw error;
-        const trips = (data as Trip[]).filter(Boolean);
+        const [opened, mine] = await Promise.all([
+          ids.length ? db().rpc("get_trips", { p_ids: ids }) : Promise.resolve({ data: [], error: null }),
+          (await db().auth.getSession()).data.session ? db().rpc("my_trips") : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (opened.error) throw opened.error;
+        const byId = new Map<string, Trip>();
+        for (const t of [...((mine.data as Trip[]) ?? []), ...((opened.data as Trip[]) ?? [])]) if (t) byId.set(t.id, t);
+        const trips = [...byId.values()];
         trips.forEach((t) => local.put(t));
         // as que ainda não estão na nuvem continuam aparecendo (sobem quando abertas)
         const found = new Set(trips.map((t) => t.id));
@@ -103,6 +105,17 @@ export function createSupabaseStore(local: LocalStore): TripStore | null {
         "set_pix_key",
         { p_trip_id: id, p_person_id: personId, p_key: key ?? "", p_type: type ?? null, p_secret: deviceSecret() },
         id,
+      );
+    },
+    async joinTrip(id, personId) {
+      if (!(await db().auth.getSession()).data.session) return;
+      await call("join_trip", { p_trip_id: id, p_person_id: personId }, id);
+    },
+    async claimCreatedTrips() {
+      if (!(await db().auth.getSession()).data.session) return;
+      const mine = local.ids().filter((id) => isCreator(id));
+      await Promise.all(
+        mine.map((id) => db().rpc("claim_creator", { p_trip_id: id, p_secret: deviceSecret() }).then(() => {}, () => {})),
       );
     },
     async releasePix(id, personId) {

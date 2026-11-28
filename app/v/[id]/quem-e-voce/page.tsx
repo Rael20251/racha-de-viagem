@@ -71,6 +71,8 @@ export default function WhoAreYou() {
     const newType = key ? keyType : undefined;
     setSaving(true);
     try {
+      // com conta: liga a pessoa à conta (vale em qualquer aparelho)
+      await store.joinTrip(trip.id, person.id);
       if (newKey !== person.pixKey || newType !== person.pixKeyType) {
         await store.setPixKey(trip.id, person.id, newKey, newType);
       }
