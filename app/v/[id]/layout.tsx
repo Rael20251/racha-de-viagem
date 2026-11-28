@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   }
   const title = `${t.name} · Racha da Viagem`;
   const description = t.expenses
-    ? `${t.people.length} pessoas · ${formatBRL(t.total)} em ${t.expenses} gastos. Lance o que você pagou e acerte no Pix.`
+    ? `${t.people.length} pessoas · ${formatBRL(t.total)} em ${t.expenses} ${t.expenses === 1 ? "gasto" : "gastos"}. Lance o que você pagou e acerte no Pix.`
     : `${t.people.length} pessoas. Lance o que você pagou e no fim todo mundo acerta no Pix.`;
   return {
     title,
