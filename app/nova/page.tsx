@@ -38,7 +38,7 @@ export default function NewTrip() {
     if (startDate && endDate && endDate < startDate) return setError("A volta está antes da ida");
     setSaving(true);
     const trip: Trip = {
-      id: newId(),
+      id: newId(12),
       name: name.trim(),
       kind,
       startDate: startDate || undefined,
@@ -48,8 +48,13 @@ export default function NewTrip() {
       paid: {},
       createdAt: new Date().toISOString(),
     };
-    await store.saveTrip(trip);
-    router.push(`/v/${trip.id}/convite`);
+    try {
+      await store.createTrip(trip);
+      router.push(`/v/${trip.id}/convite`);
+    } catch (err) {
+      setSaving(false);
+      setError(err instanceof Error ? err.message : "Não deu para criar. Tente de novo");
+    }
   }
 
   return (

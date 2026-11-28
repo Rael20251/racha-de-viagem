@@ -9,6 +9,7 @@ import { TransferCard } from "@/components/transfer-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/components/ui/toast";
 import { personIndex, useTrip } from "@/hooks/use-trip";
 import { settle, transferKey } from "@/lib/settle";
 import { closeTrip, setPaid } from "@/lib/store";
@@ -17,6 +18,8 @@ export default function CloseBill() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { loading, trip, meId } = useTrip(id);
+  const toast = useToast();
+  const fail = (err: unknown) => toast(err instanceof Error ? err.message : "Não deu. Tente de novo");
 
   if (loading) return <Loading />;
   if (!trip) return <TripNotFound />;
@@ -28,8 +31,12 @@ export default function CloseBill() {
 
   async function finish() {
     if (!trip) return;
-    await closeTrip(trip.id);
-    router.push(`/v/${trip.id}/fechada`);
+    try {
+      await closeTrip(trip.id);
+      router.push(`/v/${trip.id}/fechada`);
+    } catch (err) {
+      fail(err);
+    }
   }
 
   return (
@@ -83,7 +90,7 @@ export default function CloseBill() {
                 toIndex={personIndex(trip, to.id)}
                 paid={!!trip.paid[key]}
                 isMe={meId === to.id}
-                onTogglePaid={() => setPaid(trip.id, key, !trip.paid[key])}
+                onTogglePaid={() => setPaid(trip.id, key, !trip.paid[key]).catch(fail)}
               />
             );
           })}

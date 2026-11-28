@@ -1,105 +1,84 @@
-// Camada de dados única do app.
-// Na Fase 1 tudo fica no navegador (localStorage). Na Fase 2 basta criar outra
-// implementação de `TripStore` (ex.: Supabase) e trocar a linha `export const store`.
+// Camada de dados única do app. As telas só falam com `store`.
+// - Com o Supabase configurado (NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY),
+//   as viagens ficam na nuvem e todo mundo com o link vê a mesma viagem.
+// - Sem ele (ex.: rodando local sem configurar), tudo fica só no navegador.
+// A viagem de exemplo fica sempre só no aparelho.
 
 import type { Expense, Person, Trip } from "./types";
+import { createLocalStore } from "./store-local";
+import { createSupabaseStore } from "./store-supabase";
+import { SAMPLE_TRIP_ID } from "./sample";
 
 export interface TripStore {
   getTrip(id: string): Promise<Trip | null>;
-  saveTrip(trip: Trip): Promise<void>;
-  deleteTrip(id: string): Promise<void>;
+  /** Viagens que este aparelho já abriu ou criou. */
   listTrips(): Promise<Trip[]>;
-  /** Quem sou eu nesta viagem (fica só neste aparelho). */
-  getMe(tripId: string): Promise<string | null>;
-  setMe(tripId: string, personId: string | null): Promise<void>;
-  /** Avisa quando algo mudou (inclusive em outra aba). */
-  subscribe(listener: () => void): () => void;
+  createTrip(trip: Trip): Promise<void>;
+  upsertExpense(tripId: string, expense: Expense): Promise<void>;
+  deleteExpense(tripId: string, expenseId: string): Promise<void>;
+  updatePerson(tripId: string, person: Person): Promise<void>;
+  setPaid(tripId: string, key: string, paid: boolean): Promise<void>;
+  closeTrip(tripId: string): Promise<void>;
+  /** Avisa quando algo mudou. Com tripId, também escuta mudanças feitas pelos amigos. */
+  subscribe(listener: () => void, tripId?: string): () => void;
 }
 
-const TRIP_PREFIX = "racha:trip:";
+const local = createLocalStore();
+const cloud = createSupabaseStore(local);
+
+/** true quando as viagens são compartilhadas pela nuvem */
+export const isCloud = cloud !== null;
+
+const pick = (tripId: string): TripStore => (cloud && tripId !== SAMPLE_TRIP_ID ? cloud : local);
+
+export const store: TripStore = {
+  getTrip: (id) => pick(id).getTrip(id),
+  async listTrips() {
+    if (!cloud) return local.listTrips();
+    const [mine, sample] = await Promise.all([cloud.listTrips(), local.getTrip(SAMPLE_TRIP_ID)]);
+    return sample ? [...mine, sample] : mine;
+  },
+  createTrip: (t) => pick(t.id).createTrip(t),
+  upsertExpense: (id, e) => pick(id).upsertExpense(id, e),
+  deleteExpense: (id, eid) => pick(id).deleteExpense(id, eid),
+  updatePerson: (id, p) => pick(id).updatePerson(id, p),
+  setPaid: (id, k, v) => pick(id).setPaid(id, k, v),
+  closeTrip: (id) => pick(id).closeTrip(id),
+  subscribe(listener, tripId) {
+    const offs = [local.subscribe(listener, tripId)];
+    if (cloud && tripId !== SAMPLE_TRIP_ID) offs.push(cloud.subscribe(listener, tripId));
+    return () => offs.forEach((off) => off());
+  },
+};
+
+// "Quem sou eu" fica sempre só neste aparelho.
 const ME_PREFIX = "racha:me:";
+const meListeners = new Set<() => void>();
 
-function createLocalStore(): TripStore {
-  const listeners = new Set<() => void>();
-  const emit = () => listeners.forEach((l) => l());
-  const ls = () => (typeof window === "undefined" ? null : window.localStorage);
+export const me = {
+  async get(tripId: string): Promise<string | null> {
+    try {
+      return localStorage.getItem(ME_PREFIX + tripId);
+    } catch {
+      return null;
+    }
+  },
+  async set(tripId: string, personId: string | null) {
+    try {
+      if (personId) localStorage.setItem(ME_PREFIX + tripId, personId);
+      else localStorage.removeItem(ME_PREFIX + tripId);
+    } catch {}
+    meListeners.forEach((l) => l());
+  },
+  subscribe(listener: () => void) {
+    meListeners.add(listener);
+    return () => meListeners.delete(listener);
+  },
+};
 
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", (e) => {
-      if (e.key?.startsWith("racha:")) emit();
-    });
-  }
-
-  return {
-    async getTrip(id) {
-      const raw = ls()?.getItem(TRIP_PREFIX + id);
-      return raw ? (JSON.parse(raw) as Trip) : null;
-    },
-    async saveTrip(trip) {
-      ls()?.setItem(TRIP_PREFIX + trip.id, JSON.stringify(trip));
-      emit();
-    },
-    async deleteTrip(id) {
-      ls()?.removeItem(TRIP_PREFIX + id);
-      ls()?.removeItem(ME_PREFIX + id);
-      emit();
-    },
-    async listTrips() {
-      const s = ls();
-      if (!s) return [];
-      const trips: Trip[] = [];
-      for (let i = 0; i < s.length; i++) {
-        const k = s.key(i);
-        if (k?.startsWith(TRIP_PREFIX)) trips.push(JSON.parse(s.getItem(k)!) as Trip);
-      }
-      return trips.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    },
-    async getMe(tripId) {
-      return ls()?.getItem(ME_PREFIX + tripId) ?? null;
-    },
-    async setMe(tripId, personId) {
-      if (personId) ls()?.setItem(ME_PREFIX + tripId, personId);
-      else ls()?.removeItem(ME_PREFIX + tripId);
-      emit();
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
-
-export const store: TripStore = createLocalStore();
-
-// Atalhos usados pelas telas. Todos passam por `store`.
-
-async function update(tripId: string, change: (t: Trip) => Trip): Promise<Trip> {
-  const trip = await store.getTrip(tripId);
-  if (!trip) throw new Error("Viagem não encontrada");
-  const next = change(trip);
-  await store.saveTrip(next);
-  return next;
-}
-
-export const upsertExpense = (tripId: string, expense: Expense) =>
-  update(tripId, (t) => {
-    const exists = t.expenses.some((e) => e.id === expense.id);
-    return {
-      ...t,
-      paid: {}, // mudou a conta: os "pago" antigos não valem mais
-      closedAt: undefined,
-      expenses: exists ? t.expenses.map((e) => (e.id === expense.id ? expense : e)) : [...t.expenses, expense],
-    };
-  });
-
-export const deleteExpense = (tripId: string, expenseId: string) =>
-  update(tripId, (t) => ({ ...t, paid: {}, closedAt: undefined, expenses: t.expenses.filter((e) => e.id !== expenseId) }));
-
-export const updatePerson = (tripId: string, person: Person) =>
-  update(tripId, (t) => ({ ...t, people: t.people.map((p) => (p.id === person.id ? person : p)) }));
-
-export const setPaid = (tripId: string, key: string, paid: boolean) =>
-  update(tripId, (t) => ({ ...t, paid: { ...t.paid, [key]: paid } }));
-
-export const closeTrip = (tripId: string) =>
-  update(tripId, (t) => ({ ...t, closedAt: new Date().toISOString() }));
+// Atalhos usados pelas telas
+export const upsertExpense = store.upsertExpense;
+export const deleteExpense = store.deleteExpense;
+export const updatePerson = store.updatePerson;
+export const setPaid = store.setPaid;
+export const closeTrip = store.closeTrip;

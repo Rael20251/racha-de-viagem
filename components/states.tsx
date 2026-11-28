@@ -20,7 +20,7 @@ export function TripNotFound() {
         <SearchX className="size-10 text-muted" aria-hidden />
         <h1 className="font-display text-xl font-bold">Não achamos essa viagem</h1>
         <p className="max-w-xs text-muted">
-          Nesta versão, a viagem fica guardada só no aparelho de quem criou.
+          Confira se o link está completo. Se a viagem foi criada antes da atualização, peça para quem criou abrir o app uma vez.
         </p>
         <Button asChild>
           <Link href="/">Voltar ao início</Link>

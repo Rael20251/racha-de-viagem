@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { useTrip } from "@/hooks/use-trip";
 import { copyText, tripUrl, whatsappUrl } from "@/lib/share";
+import { isCloud } from "@/lib/store";
 
 export default function Invite() {
   const { id } = useParams<{ id: string }>();
@@ -66,9 +67,11 @@ export default function Invite() {
         </ul>
       </Card>
 
-      <p className="text-sm text-muted">
-        Por enquanto a viagem fica salva só neste aparelho. Em breve ela vai aparecer no celular de todo mundo.
-      </p>
+      {!isCloud && (
+        <p className="text-sm text-muted">
+          Por enquanto a viagem fica salva só neste aparelho. Em breve ela vai aparecer no celular de todo mundo.
+        </p>
+      )}
     </PageShell>
   );
 }

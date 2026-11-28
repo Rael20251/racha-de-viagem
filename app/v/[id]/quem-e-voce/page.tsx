@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { useTrip } from "@/hooks/use-trip";
 import { isValidPixKey, normalizePixKey } from "@/lib/pix";
-import { store, updatePerson } from "@/lib/store";
+import { me, updatePerson } from "@/lib/store";
 import type { PixKeyType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +31,7 @@ export default function WhoAreYou() {
   const [keyType, setKeyType] = useState<PixKeyType>("celular");
   const [pixKey, setPixKey] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   // quando escolhe a pessoa, carrega a chave que ela já tinha
   useEffect(() => {
@@ -53,13 +54,18 @@ export default function WhoAreYou() {
     const person = trip.people.find((p) => p.id === selected)!;
     const key = pixKey.trim();
     if (key && !isValidPixKey(key, keyType)) return setError(`Essa chave de ${type.label.toLowerCase()} não parece certa`);
-    await updatePerson(trip.id, {
-      ...person,
-      pixKey: key ? normalizePixKey(key, keyType) : undefined,
-      pixKeyType: key ? keyType : undefined,
-    });
-    await store.setMe(trip.id, selected);
-    router.push(`/v/${trip.id}`);
+    const pixKeyNew = key ? normalizePixKey(key, keyType) : undefined;
+    try {
+      setSaving(true);
+      if (pixKeyNew !== person.pixKey || (key ? keyType : undefined) !== person.pixKeyType) {
+        await updatePerson(trip.id, { ...person, pixKey: pixKeyNew, pixKeyType: key ? keyType : undefined });
+      }
+      await me.set(trip.id, selected);
+      router.push(`/v/${trip.id}`);
+    } catch (err) {
+      setSaving(false);
+      setError(err instanceof Error ? err.message : "Não deu para salvar. Tente de novo");
+    }
   }
 
   return (
@@ -73,7 +79,7 @@ export default function WhoAreYou() {
               {error}
             </p>
           )}
-          <Button block onClick={save}>
+          <Button block onClick={save} disabled={saving}>
             Pronto
           </Button>
         </>

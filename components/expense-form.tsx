@@ -54,6 +54,7 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
   const [receipt, setReceipt] = useState<string | undefined>(expense?.receipt);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const amount = parseBRL(amountText) ?? 0;
   const chosen = ids.filter((id) => participants.includes(id));
@@ -95,6 +96,8 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
       return setError(calc.diff > 0 ? `Ainda falta dividir ${formatBRL(calc.diff)}` : `Passou ${formatBRL(-calc.diff)} do valor`);
     if (mode === "percent" && calc.kind === "percent" && calc.diff !== 0)
       return setError("As porcentagens precisam somar 100%");
+    setSaving(true);
+    try {
     await upsertExpense(trip.id, {
       id: expense?.id ?? newId(),
       description: description.trim(),
@@ -105,13 +108,21 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
       createdAt: expense?.createdAt ?? new Date().toISOString(),
     });
     router.push(back);
+    } catch (err) {
+      setSaving(false);
+      setError(err instanceof Error ? err.message : "Não deu para salvar. Tente de novo");
+    }
   }
 
   async function remove() {
     if (!expense) return;
     if (!confirmDelete) return setConfirmDelete(true);
-    await deleteExpense(trip.id, expense.id);
-    router.push(back);
+    try {
+      await deleteExpense(trip.id, expense.id);
+      router.push(back);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não deu para apagar. Tente de novo");
+    }
   }
 
   // ao trocar o jeito de dividir, já preenche com a divisão igual para facilitar
@@ -160,7 +171,7 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
                 {error}
               </p>
             )}
-            <Button type="submit" block>
+            <Button type="submit" block disabled={saving}>
               {expense ? "Salvar" : "Adicionar gasto"}
             </Button>
           </>

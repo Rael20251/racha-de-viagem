@@ -10,7 +10,7 @@ import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { sampleTrip, SAMPLE_TRIP_ID } from "@/lib/sample";
-import { store } from "@/lib/store";
+import { me, store } from "@/lib/store";
 import type { Trip } from "@/lib/types";
 
 export default function Home() {
@@ -18,14 +18,14 @@ export default function Home() {
   const [trips, setTrips] = useState<Trip[]>([]);
 
   useEffect(() => {
-    const load = () => store.listTrips().then(setTrips);
+    const load = () => store.listTrips().then(setTrips).catch(() => {});
     load();
     return store.subscribe(load);
   }, []);
 
   async function openSample() {
-    await store.saveTrip(sampleTrip());
-    await store.setMe(SAMPLE_TRIP_ID, "bruna");
+    await store.createTrip(sampleTrip());
+    await me.set(SAMPLE_TRIP_ID, "bruna");
     router.push(`/v/${SAMPLE_TRIP_ID}`);
   }
 
