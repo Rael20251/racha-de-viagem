@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Cores e medidas do Racha da Viagem */
+@theme inline {
+  --color-background: #f6f7f4;
+  --color-card: #ffffff;
+  --color-line: #e2e6e0;
+  --color-ink: #16201b;
+  --color-muted: #5a665f;
+  --color-brand: #0b6b58;
+  --color-brand-dark: #08513f;
+  --color-brand-soft: #e4f1ec;
+  --color-owe: #8e3a10;
+  --color-owe-soft: #fbeadf;
+  --color-danger: #a1271b;
+
+  --radius-card: 18px;
+  --radius-btn: 14px;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
