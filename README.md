@@ -8,7 +8,11 @@ e o app atualiza sozinho quando alguém lança um gasto. A viagem de exemplo fic
 
 ## Banco de dados (Supabase)
 
-- O banco inteiro está em `supabase/schema.sql`. Para recriar, cole no SQL Editor do Supabase e clique em Run.
+- O banco está em `supabase/migrations/`. Para recriar, cole cada arquivo no SQL Editor do Supabase,
+  na ordem (`001_inicio.sql`, depois `002_melhorias.sql`), e clique em Run.
+- As fotos das notas ficam no Storage, na pasta pública `notas` (criada pelo `002`).
+- Cada aparelho guarda um código secreto próprio; o banco só guarda uma impressão dele. É assim que
+  só o celular de quem cadastrou a chave Pix pode trocá-la, e só quem criou a viagem pode apagá-la.
 - As tabelas ficam fechadas; o app só chama as funções do banco, e cada uma pede o id da viagem (o código do link).
 - O endereço do projeto e a chave publishable ficam em `lib/supabase-config.ts`. Nunca coloque a chave secret no código.
 
@@ -29,6 +33,13 @@ npm test         # roda os testes (dinheiro, divisão, acerto e Pix)
 3. Não precisa mudar nada: clique em **Deploy**.
 4. Em cerca de 1 minuto sai um endereço como `racha-de-viagem.vercel.app`.
    A cada mudança enviada para o GitHub, a Vercel publica de novo sozinha.
+
+### Ligar a leitura da nota com IA (opcional)
+
+1. Crie uma chave em [console.anthropic.com](https://console.anthropic.com) (Settings → API Keys).
+2. Na Vercel: projeto → **Settings → Environment Variables** → nome `ANTHROPIC_API_KEY`, cole a chave.
+3. Em **Deployments**, clique nos três pontinhos do último e em **Redeploy**.
+Sem a chave, o app funciona igual, só não preenche o gasto pela foto.
 
 ## Como o código está organizado
 

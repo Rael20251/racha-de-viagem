@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { PageShell } from "@/components/page-shell";
 import { Loading, TripNotFound } from "@/components/states";
@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { useTrip } from "@/hooks/use-trip";
+import { rememberedPix, rememberPix } from "@/lib/device";
 import { isValidPixKey, normalizePixKey } from "@/lib/pix";
-import { me, updatePerson } from "@/lib/store";
+import { me, store } from "@/lib/store";
 import type { PixKeyType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -30,17 +31,29 @@ export default function WhoAreYou() {
   const [selected, setSelected] = useState<string | null>(null);
   const [keyType, setKeyType] = useState<PixKeyType>("celular");
   const [pixKey, setPixKey] = useState("");
+  const [fromMemory, setFromMemory] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // quando escolhe a pessoa, carrega a chave que ela já tinha
+  // quando escolhe a pessoa, carrega a chave dela (ou a última chave que você usou)
   useEffect(() => {
     if (!trip) return;
-    const current = selected ?? meId;
-    if (!selected && meId) setSelected(meId);
-    const p = trip.people.find((x) => x.id === current);
-    setPixKey(p?.pixKey ?? "");
-    setKeyType(p?.pixKeyType ?? "celular");
+    if (!selected && meId) {
+      setSelected(meId);
+      return;
+    }
+    const p = trip.people.find((x) => x.id === selected);
+    if (!p) return;
+    if (p.pixKey) {
+      setPixKey(p.pixKey);
+      setKeyType(p.pixKeyType ?? "celular");
+      setFromMemory(false);
+    } else {
+      const mem = rememberedPix();
+      setPixKey(mem?.key ?? "");
+      setKeyType((mem?.type as PixKeyType) ?? "celular");
+      setFromMemory(!!mem);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trip?.id, selected, meId]);
 
@@ -48,19 +61,21 @@ export default function WhoAreYou() {
   if (!trip) return <TripNotFound />;
 
   const type = KEY_TYPES.find((k) => k.value === keyType)!;
+  const person = trip.people.find((p) => p.id === selected);
 
   async function save() {
-    if (!trip || !selected) return setError("Escolha o seu nome");
-    const person = trip.people.find((p) => p.id === selected)!;
+    if (!trip || !person) return setError("Escolha o seu nome");
     const key = pixKey.trim();
     if (key && !isValidPixKey(key, keyType)) return setError(`Essa chave de ${type.label.toLowerCase()} não parece certa`);
-    const pixKeyNew = key ? normalizePixKey(key, keyType) : undefined;
+    const newKey = key ? normalizePixKey(key, keyType) : undefined;
+    const newType = key ? keyType : undefined;
+    setSaving(true);
     try {
-      setSaving(true);
-      if (pixKeyNew !== person.pixKey || (key ? keyType : undefined) !== person.pixKeyType) {
-        await updatePerson(trip.id, { ...person, pixKey: pixKeyNew, pixKeyType: key ? keyType : undefined });
+      if (newKey !== person.pixKey || newType !== person.pixKeyType) {
+        await store.setPixKey(trip.id, person.id, newKey, newType);
       }
-      await me.set(trip.id, selected);
+      if (newKey && newType) rememberPix(newKey, newType);
+      await me.set(trip.id, person.id);
       router.push(`/v/${trip.id}`);
     } catch (err) {
       setSaving(false);
@@ -113,7 +128,7 @@ export default function WhoAreYou() {
         })}
       </div>
 
-      {selected && (
+      {person && (
         <section className="flex flex-col gap-3 pt-2">
           <div>
             <h2 className="font-display text-lg font-bold">Sua chave Pix</h2>
@@ -130,9 +145,17 @@ export default function WhoAreYou() {
               autoComplete="off"
               onChange={(e) => {
                 setPixKey(e.target.value);
+                setFromMemory(false);
                 setError(null);
               }}
             />
+            {fromMemory && <p className="text-sm text-muted">Preenchemos com a chave que você usou da última vez.</p>}
+            {person.pixLocked && (
+              <p className="flex items-start gap-2 text-sm text-muted">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Por segurança, só o celular que cadastrou a chave de {person.name} pode trocar.
+              </p>
+            )}
           </div>
         </section>
       )}

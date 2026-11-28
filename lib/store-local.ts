@@ -2,10 +2,14 @@
 import type { TripStore } from "./store";
 import type { Trip } from "./types";
 import {
+  applyAddPerson,
   applyClose,
   applyDeleteExpense,
+  applyRemovePerson,
+  applyRenamePerson,
   applySetPaid,
-  applyUpdatePerson,
+  applySetPix,
+  applyUpdateTrip,
   applyUpsertExpense,
 } from "./trip-ops";
 
@@ -97,9 +101,21 @@ export function createLocalStore(): LocalStore {
     async createTrip(trip) {
       put(trip);
     },
-    upsertExpense: (id, e) => update(id, (t) => applyUpsertExpense(t, e)),
+    upsertExpense: (id, e, by) => update(id, (t) => applyUpsertExpense(t, e, by)),
     deleteExpense: (id, eid) => update(id, (t) => applyDeleteExpense(t, eid)),
-    updatePerson: (id, p) => update(id, (t) => applyUpdatePerson(t, p)),
+    updateTrip: (id, f) => update(id, (t) => applyUpdateTrip(t, f)),
+    async deleteTrip(id) {
+      ls()?.removeItem(TRIP_PREFIX + id);
+      emit();
+    },
+    addPerson: (id, p) => update(id, (t) => applyAddPerson(t, p)),
+    renamePerson: (id, pid, name) => update(id, (t) => applyRenamePerson(t, pid, name)),
+    removePerson: (id, pid) => update(id, (t) => applyRemovePerson(t, pid)),
+    setPixKey: (id, pid, key, type) => update(id, (t) => applySetPix(t, pid, key, type)),
+    async releasePix() {},
+    async uploadReceipt(_id, _eid, dataUrl) {
+      return dataUrl; // só no aparelho: a foto fica junto da viagem
+    },
     setPaid: (id, k, v) => update(id, (t) => applySetPaid(t, k, v)),
     closeTrip: (id) => update(id, applyClose),
     subscribe(listener) {

@@ -5,6 +5,7 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import type { LocalStore } from "./store-local";
 import { supabaseConfig } from "./supabase-config";
+import { deviceSecret } from "./device";
 import type { TripStore } from "./store";
 import type { Trip } from "./types";
 
@@ -28,8 +29,8 @@ export function createSupabaseStore(local: LocalStore): TripStore | null {
     if (typeof navigator !== "undefined" && !navigator.onLine) throw new OfflineError();
     const { data, error } = await db().rpc(fn, args);
     if (error) throw new Error(error.message);
-    const trip = (data as Trip | null) ?? null;
-    if (trip) local.put(trip);
+    const trip = data && typeof data === "object" ? (data as Trip) : null;
+    if (trip && typeof trip === "object") local.put(trip);
     if (fn !== "get_trip") notifyFriends(tripId);
     return trip;
   }
@@ -44,10 +45,15 @@ export function createSupabaseStore(local: LocalStore): TripStore | null {
       try {
         const trip = await call("get_trip", { p_id: id }, id);
         if (trip) return trip;
-        // viagem criada antes da Fase 2, só neste aparelho: sobe para a nuvem
         const old = await local.getTrip(id);
-        if (old) return await call("create_trip", { p_trip: old }, id);
-        return null;
+        if (!old) return null;
+        // cópia de uma viagem que já estava na nuvem (tem updatedAt): foi apagada
+        if (old.updatedAt) {
+          local.remove(id);
+          return null;
+        }
+        // viagem criada antes da Fase 2, só neste aparelho: sobe para a nuvem
+        return await call("create_trip", { p_trip: old, p_secret: null }, id);
       } catch (e) {
         // sem internet: mostra a última cópia guardada
         const cached = await local.getTrip(id);
@@ -65,7 +71,9 @@ export function createSupabaseStore(local: LocalStore): TripStore | null {
         trips.forEach((t) => local.put(t));
         // as que ainda não estão na nuvem continuam aparecendo (sobem quando abertas)
         const found = new Set(trips.map((t) => t.id));
-        const pending = (await local.listTrips()).filter((t) => !found.has(t.id));
+        const missing = (await local.listTrips()).filter((t) => !found.has(t.id));
+        missing.filter((t) => t.updatedAt).forEach((t) => local.remove(t.id)); // apagadas na nuvem
+        const pending = missing.filter((t) => !t.updatedAt);
         return [...trips, ...pending].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       } catch {
         return local.listTrips();
@@ -73,16 +81,49 @@ export function createSupabaseStore(local: LocalStore): TripStore | null {
     },
     async createTrip(trip) {
       local.put(trip);
-      await call("create_trip", { p_trip: trip }, trip.id);
+      await call("create_trip", { p_trip: trip, p_secret: deviceSecret() }, trip.id);
     },
-    async upsertExpense(id, expense) {
-      await call("upsert_expense", { p_trip_id: id, p_expense: expense }, id);
+    async updateTrip(id, fields) {
+      await call("update_trip", { p_trip_id: id, p_fields: fields }, id);
+    },
+    async deleteTrip(id) {
+      await call("delete_trip", { p_trip_id: id, p_secret: deviceSecret() }, id);
+    },
+    async addPerson(id, person) {
+      await call("add_person", { p_trip_id: id, p_person: person }, id);
+    },
+    async renamePerson(id, personId, name) {
+      await call("rename_person", { p_trip_id: id, p_person_id: personId, p_name: name }, id);
+    },
+    async removePerson(id, personId) {
+      await call("remove_person", { p_trip_id: id, p_person_id: personId }, id);
+    },
+    async setPixKey(id, personId, key, type) {
+      await call(
+        "set_pix_key",
+        { p_trip_id: id, p_person_id: personId, p_key: key ?? "", p_type: type ?? null, p_secret: deviceSecret() },
+        id,
+      );
+    },
+    async releasePix(id, personId) {
+      await call("release_pix", { p_trip_id: id, p_person_id: personId, p_secret: deviceSecret() }, id);
+    },
+    async upsertExpense(id, expense, by) {
+      await call("upsert_expense", { p_trip_id: id, p_expense: expense, p_by: by ?? null }, id);
+    },
+    async uploadReceipt(id, expenseId, dataUrl) {
+      if (!dataUrl.startsWith("data:")) return dataUrl; // já está guardada
+      if (typeof navigator !== "undefined" && !navigator.onLine) throw new OfflineError();
+      const blob = await (await fetch(dataUrl)).blob();
+      const rand = Math.random().toString(36).slice(2, 8);
+      const path = `${id}/${expenseId}-${rand}.jpg`;
+      const bucket = db().storage.from("notas");
+      const { error } = await bucket.upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false });
+      if (error) throw new Error("Não deu para enviar a foto da nota. Tente de novo");
+      return bucket.getPublicUrl(path).data.publicUrl;
     },
     async deleteExpense(id, expenseId) {
       await call("delete_expense", { p_trip_id: id, p_expense_id: expenseId }, id);
-    },
-    async updatePerson(id, person) {
-      await call("update_person", { p_trip_id: id, p_person: person }, id);
     },
     async setPaid(id, key, paid) {
       await call("set_paid", { p_trip_id: id, p_key: key, p_paid: paid }, id);

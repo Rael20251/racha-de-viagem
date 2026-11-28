@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Sparkles, Trash2 } from "lucide-react";
 import { Avatar } from "./avatar";
 import { PageShell } from "./page-shell";
 import { ReceiptPhoto } from "./receipt-photo";
@@ -14,7 +14,9 @@ import { Segmented } from "./ui/segmented";
 import { newId } from "@/lib/id";
 import { bpToInput, centsToInput, formatBRL, parseBRL, parsePercent } from "@/lib/money";
 import { expenseShares, splitEqual } from "@/lib/split";
-import { deleteExpense, upsertExpense } from "@/lib/store";
+import { CURRENCIES, fetchRate, parseRate, rateToInput, toBRLCents } from "@/lib/currency";
+import { readReceipt, useAiEnabled } from "@/lib/ai-client";
+import { store } from "@/lib/store";
 import type { Expense, Split, Trip } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -26,13 +28,35 @@ const MODES: { value: Mode; label: string }[] = [
   { value: "percent", label: "Porcentagem" },
 ];
 
+function formatWhen(iso: string) {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" })} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
 export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string | null; expense?: Expense }) {
   const router = useRouter();
   const ids = trip.people.map((p) => p.id);
   const back = `/v/${trip.id}`;
+  const nameOf = (pid: string) => trip.people.find((p) => p.id === pid)?.name ?? "alguém que saiu";
 
   const [description, setDescription] = useState(expense?.description ?? "");
-  const [amountText, setAmountText] = useState(expense ? centsToInput(expense.amountCents) : "");
+  const lastCurrencyKey = `racha:moeda:${trip.id}`;
+  const [currency, setCurrency] = useState<string>(() => {
+    if (expense) return expense.currency ?? "BRL";
+    try {
+      return localStorage.getItem(lastCurrencyKey) ?? "BRL";
+    } catch {
+      return "BRL";
+    }
+  });
+  const [amountText, setAmountText] = useState(
+    expense ? centsToInput(expense.currency && expense.originalCents ? expense.originalCents : expense.amountCents) : "",
+  );
+  const [rateText, setRateText] = useState(expense?.rateE6 ? rateToInput(expense.rateE6) : "");
+  const [rateLoading, setRateLoading] = useState(false);
+  const aiEnabled = useAiEnabled();
+  const [aiState, setAiState] = useState<"idle" | "reading" | "done" | "fail">("idle");
+  const [aiSuggestion, setAiSuggestion] = useState<{ description?: string; amountText?: string } | null>(null);
   const [payerId, setPayerId] = useState(expense?.payerId ?? meId ?? ids[0]);
   const [mode, setMode] = useState<Mode>(expense?.split.mode ?? "equal");
   const [participants, setParticipants] = useState<string[]>(() => {
@@ -56,7 +80,46 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const amount = parseBRL(amountText) ?? 0;
+  const foreign = currency !== "BRL";
+  const original = parseBRL(amountText) ?? 0;
+  const rate = parseRate(rateText);
+  const amount = foreign ? (rate ? toBRLCents(original, rate) : 0) : original;
+  const currencyInfo = CURRENCIES.find((c) => c.code === currency) ?? CURRENCIES[0];
+
+  // ao escolher outra moeda, busca a cotação do dia (a pessoa pode corrigir)
+  useEffect(() => {
+    if (!foreign) return;
+    if (expense?.currency === currency && expense.rateE6) return;
+    let alive = true;
+    setRateLoading(true);
+    fetchRate(currency).then((r) => {
+      if (!alive) return;
+      setRateLoading(false);
+      if (r) setRateText(rateToInput(r));
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currency]);
+
+  async function onPhoto(dataUrl?: string) {
+    setReceipt(dataUrl);
+    setAiSuggestion(null);
+    if (!dataUrl || !aiEnabled) return;
+    setAiState("reading");
+    const r = await readReceipt(dataUrl);
+    if (!r) return setAiState("fail");
+    setAiState("done");
+    const sugAmount = r.amountCents ? centsToInput(r.amountCents) : undefined;
+    // preenche o que estiver vazio; se já tiver algo, oferece para trocar
+    if (!description.trim() && r.description) setDescription(r.description);
+    if (!amountText.trim() && sugAmount) setAmountText(sugAmount);
+    if ((description.trim() && r.description && r.description !== description) || (amountText.trim() && sugAmount && sugAmount !== amountText))
+      setAiSuggestion({ description: r.description, amountText: sugAmount });
+    if (r.currency && r.currency !== currency && CURRENCIES.some((c) => c.code === r.currency) && !amountText.trim())
+      setCurrency(r.currency);
+  }
   const chosen = ids.filter((id) => participants.includes(id));
 
   // números da divisão para mostrar na tela
@@ -90,7 +153,9 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!description.trim()) return setError("Escreva o que foi o gasto");
-    if (parseBRL(amountText) === null || amount <= 0) return setError("Coloque um valor válido");
+    if (parseBRL(amountText) === null || original <= 0) return setError("Coloque um valor válido");
+    if (foreign && !rate) return setError("Coloque a cotação da moeda");
+    if (amount <= 0) return setError("Coloque um valor válido");
     if (chosen.length === 0) return setError("Marque pelo menos uma pessoa");
     if (mode === "exact" && calc.kind === "exact" && calc.diff !== 0)
       return setError(calc.diff > 0 ? `Ainda falta dividir ${formatBRL(calc.diff)}` : `Passou ${formatBRL(-calc.diff)} do valor`);
@@ -98,16 +163,26 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
       return setError("As porcentagens precisam somar 100%");
     setSaving(true);
     try {
-    await upsertExpense(trip.id, {
-      id: expense?.id ?? newId(),
-      description: description.trim(),
-      amountCents: amount,
-      payerId,
-      split: buildSplit(),
-      receipt,
-      createdAt: expense?.createdAt ?? new Date().toISOString(),
-    });
-    router.push(back);
+      const id = expense?.id ?? newId();
+      const receiptUrl = receipt ? await store.uploadReceipt(trip.id, id, receipt) : undefined;
+      await store.upsertExpense(
+        trip.id,
+        {
+          id,
+          description: description.trim(),
+          amountCents: amount,
+          payerId,
+          split: buildSplit(),
+          receipt: receiptUrl,
+          createdAt: expense?.createdAt ?? new Date().toISOString(),
+          ...(foreign ? { currency, originalCents: original, rateE6: rate! } : {}),
+        },
+        meId ?? undefined,
+      );
+      try {
+        localStorage.setItem(lastCurrencyKey, currency);
+      } catch {}
+      router.push(back);
     } catch (err) {
       setSaving(false);
       setError(err instanceof Error ? err.message : "Não deu para salvar. Tente de novo");
@@ -118,7 +193,7 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
     if (!expense) return;
     if (!confirmDelete) return setConfirmDelete(true);
     try {
-      await deleteExpense(trip.id, expense.id);
+      await store.deleteExpense(trip.id, expense.id);
       router.push(back);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não deu para apagar. Tente de novo");
@@ -178,10 +253,29 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
         }
       >
         <div className="flex flex-col gap-2">
-          <Label htmlFor="amount">Valor</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="amount">Valor{foreign ? ` em ${currencyInfo.label.toLowerCase()}` : ""}</Label>
+            <Label htmlFor="currency" className="sr-only">Moeda</Label>
+            <select
+              id="currency"
+              value={currency}
+              onChange={(e) => {
+                setCurrency(e.target.value);
+                if (e.target.value === "BRL") setRateText("");
+                setError(null);
+              }}
+              className="min-h-11 rounded-[var(--radius-btn)] border border-line bg-card px-3 text-sm font-semibold"
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code === "BRL" ? "R$ Real" : `${c.symbol} ${c.label}`}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 font-display text-2xl font-bold text-muted">
-              R$
+              {currencyInfo.symbol}
             </span>
             <Input
               id="amount"
@@ -193,9 +287,30 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
                 setAmountText(e.target.value);
                 setError(null);
               }}
-              className="min-h-16 pl-14 font-display text-3xl font-bold"
+              className={cn("min-h-16 font-display text-3xl font-bold", currencyInfo.symbol.length > 2 ? "pl-20" : "pl-14")}
             />
           </div>
+          {foreign && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Label htmlFor="rate" className="font-normal text-muted">
+                Cotação: R$
+              </Label>
+              <Input
+                id="rate"
+                inputMode="decimal"
+                value={rateText}
+                placeholder={rateLoading ? "buscando..." : "0,00"}
+                onChange={(e) => setRateText(e.target.value)}
+                className="min-h-11 w-28"
+              />
+              <span className="text-muted">por 1 {currencyInfo.symbol}</span>
+              {amount > 0 && (
+                <span className="w-full font-semibold text-brand">
+                  = <span className="font-display text-lg">{formatBRL(amount)}</span>
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -297,7 +412,49 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
           )}
         </fieldset>
 
-        <ReceiptPhoto value={receipt} onChange={setReceipt} />
+        <ReceiptPhoto value={receipt} onChange={onPhoto} />
+        {aiState === "reading" && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted">
+            <Sparkles className="size-4 animate-pulse" aria-hidden /> Lendo a nota...
+          </p>
+        )}
+        {aiState === "fail" && <p className="text-sm text-muted">Não deu para ler a nota. Preencha à mão.</p>}
+        {aiState === "done" && !aiSuggestion && (
+          <p className="flex items-center gap-2 text-sm text-brand">
+            <Sparkles className="size-4" aria-hidden /> Preenchemos com o que estava na nota. Confira.
+          </p>
+        )}
+        {aiSuggestion && (
+          <div className="flex flex-col gap-2 rounded-[var(--radius-btn)] bg-brand-soft p-3 text-sm">
+            <p className="flex items-center gap-2 text-brand">
+              <Sparkles className="size-4" aria-hidden /> A nota diz: {aiSuggestion.description}
+              {aiSuggestion.amountText && ` · ${currencyInfo.symbol} ${aiSuggestion.amountText}`}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (aiSuggestion.description) setDescription(aiSuggestion.description);
+                if (aiSuggestion.amountText) setAmountText(aiSuggestion.amountText);
+                setAiSuggestion(null);
+              }}
+            >
+              Usar o que está na nota
+            </Button>
+          </div>
+        )}
+
+        {expense && (expense.createdBy || expense.updatedBy) && (
+          <p className="text-sm text-muted">
+            {expense.createdBy && <>Lançado por {nameOf(expense.createdBy)}</>}
+            {expense.updatedBy && expense.updatedAt && (
+              <>
+                {expense.createdBy ? " · " : ""}editado por {nameOf(expense.updatedBy)} em {formatWhen(expense.updatedAt)}
+              </>
+            )}
+          </p>
+        )}
 
         {expense && (
           <Button type="button" variant="danger" onClick={remove}>

@@ -1,6 +1,6 @@
 // Endereço do projeto no Supabase e a chave "publishable".
 // Essa chave é feita para ficar no navegador: as tabelas são fechadas e o app só
-// consegue chamar as funções de supabase/schema.sql. Nunca coloque aqui a chave "secret".
+// consegue chamar as funções de supabase/migrations. Nunca coloque aqui a chave "secret".
 // Para usar outro projeto, defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY.
 // Para rodar só no navegador (sem nuvem), defina NEXT_PUBLIC_SUPABASE_URL=off.
 

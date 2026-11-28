@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Camera, ChevronRight, Plus, Receipt, UserPlus } from "lucide-react";
+import { Camera, ChevronRight, Plus, Receipt, Settings, UserPlus } from "lucide-react";
 import { Amount } from "@/components/amount";
 import { Avatar } from "@/components/avatar";
 import { kindMeta } from "@/components/kind";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { personIndex, personName, useTrip } from "@/hooks/use-trip";
 import { formatBRL } from "@/lib/money";
+import { formatMoney } from "@/lib/currency";
 import { balances, totalSpent } from "@/lib/settle";
 import { cn } from "@/lib/utils";
 
@@ -80,9 +81,18 @@ export default function TripPanel() {
               Você é {me.name} <span className="underline">trocar</span>
             </Link>
           )}
-          <Link href={`/v/${trip.id}/convite`} className="ml-auto inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand">
-            <UserPlus className="size-4" aria-hidden /> Convidar
-          </Link>
+          <span className="ml-auto flex items-center gap-1">
+            <Link href={`/v/${trip.id}/convite`} className="inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold text-brand">
+              <UserPlus className="size-4" aria-hidden /> Convidar
+            </Link>
+            <Link
+              href={`/v/${trip.id}/ajustes`}
+              aria-label="Ajustes da viagem"
+              className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-brand-soft"
+            >
+              <Settings className="size-5" aria-hidden />
+            </Link>
+          </span>
         </div>
       </section>
 
@@ -158,6 +168,8 @@ export default function TripPanel() {
                       </span>
                       <span className="text-sm text-muted">
                         {personName(trip, e.payerId)} pagou · {count === trip.people.length ? "todos" : `${count} pessoas`}
+                        {e.currency && e.originalCents ? ` · ${formatMoney(e.originalCents, e.currency)}` : ""}
+                        {e.createdBy && e.createdBy !== e.payerId ? ` · lançado por ${personName(trip, e.createdBy)}` : ""}
                       </span>
                     </span>
                     <Amount cents={e.amountCents} size="sm" />

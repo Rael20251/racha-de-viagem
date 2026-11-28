@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { ArrowRight, Check, Copy, KeyRound, MessageCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Copy, KeyRound, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Amount } from "./amount";
 import { Avatar } from "./avatar";
@@ -13,6 +13,11 @@ import { buildPixCode } from "@/lib/pix";
 import { copyText, whatsappUrl } from "@/lib/share";
 import type { Person, Transfer } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+function formatWhen(iso: string) {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" })} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
 
 export function TransferCard({
   tripId,
@@ -70,6 +75,12 @@ export function TransferCard({
       {!paid &&
         (code ? (
           <div className="flex flex-col items-center gap-3">
+            {to.pixChangedAt && (
+              <p className="flex w-full items-start gap-2 rounded-[var(--radius-btn)] bg-owe-soft p-3 text-sm font-semibold text-owe">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {to.name} trocou a chave Pix em {formatWhen(to.pixChangedAt)}. Confira o nome no app do banco antes de pagar.
+              </p>
+            )}
             {qr && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -87,6 +98,9 @@ export function TransferCard({
             >
               <Copy aria-hidden /> Pix copia e cola
             </Button>
+            <p className="w-full text-center text-sm break-all text-muted">
+              Chave de {to.name}: {to.pixKey}
+            </p>
           </div>
         ) : (
           <div className="flex flex-col gap-3 rounded-[var(--radius-btn)] bg-owe-soft p-4 text-owe">

@@ -10,6 +10,10 @@ export interface Person {
   name: string;
   pixKey?: string;
   pixKeyType?: PixKeyType;
+  /** a chave foi cadastrada por um aparelho e só ele pode trocar */
+  pixLocked?: boolean;
+  /** quando a chave foi trocada depois de cadastrada (aviso para quem vai pagar) */
+  pixChangedAt?: string;
 }
 
 /** Como um gasto é dividido. */
@@ -26,9 +30,18 @@ export interface Expense {
   amountCents: number;
   payerId: string;
   split: Split;
-  /** foto da nota (data URL), opcional */
+  /** foto da nota: endereço da imagem (ou data URL quando só no aparelho) */
   receipt?: string;
   createdAt: string;
+  /** quem lançou e quem editou por último (id da pessoa) */
+  createdBy?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+  /** gasto em outra moeda: código (USD, EUR...), valor original em centavos e cotação × 1.000.000.
+   *  amountCents continua sendo o valor em reais, usado em todas as contas. */
+  currency?: string;
+  originalCents?: number;
+  rateE6?: number;
 }
 
 export interface Trip {
@@ -43,6 +56,8 @@ export interface Trip {
   paid: Record<string, boolean>;
   closedAt?: string;
   createdAt: string;
+  /** só nas viagens que vieram da nuvem */
+  updatedAt?: string;
 }
 
 export interface Transfer {
