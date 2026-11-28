@@ -4,6 +4,7 @@
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import type { LocalStore } from "./store-local";
+import { supabaseConfig } from "./supabase-config";
 import type { TripStore } from "./store";
 import type { Trip } from "./types";
 
@@ -14,9 +15,8 @@ export class OfflineError extends Error {
 }
 
 export function createSupabaseStore(local: LocalStore): TripStore | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
+  if (!supabaseConfig) return null;
+  const { url, key } = supabaseConfig;
 
   let client: SupabaseClient | null = null;
   const db = () => (client ??= createClient(url, key, { auth: { persistSession: false } }));

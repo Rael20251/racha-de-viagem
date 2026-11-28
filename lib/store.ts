@@ -1,7 +1,7 @@
 // Camada de dados única do app. As telas só falam com `store`.
-// - Com o Supabase configurado (NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY),
-//   as viagens ficam na nuvem e todo mundo com o link vê a mesma viagem.
-// - Sem ele (ex.: rodando local sem configurar), tudo fica só no navegador.
+// - Com o Supabase (lib/supabase-config.ts), as viagens ficam na nuvem e todo mundo
+//   com o link vê a mesma viagem.
+// - Com NEXT_PUBLIC_SUPABASE_URL=off, tudo fica só no navegador.
 // A viagem de exemplo fica sempre só no aparelho.
 
 import type { Expense, Person, Trip } from "./types";

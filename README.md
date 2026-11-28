@@ -3,8 +3,14 @@
 Divida os gastos da viagem (ou da casa, do churrasco, do rolê) e acerte tudo no Pix.
 Ninguém precisa baixar nada nem criar conta: uma pessoa cria a viagem e manda o link no grupo.
 
-**Fase 1 (esta versão):** só o front. Tudo fica salvo no navegador de quem usa (localStorage).
-O link funciona no aparelho de quem criou; para todo mundo ver a mesma viagem, vem a Fase 2 (Supabase).
+**Fase 2 (esta versão):** as viagens ficam na nuvem (Supabase). Quem abre o link vê a mesma viagem,
+e o app atualiza sozinho quando alguém lança um gasto. A viagem de exemplo fica só no aparelho.
+
+## Banco de dados (Supabase)
+
+- O banco inteiro está em `supabase/schema.sql`. Para recriar, cole no SQL Editor do Supabase e clique em Run.
+- As tabelas ficam fechadas; o app só chama as funções do banco, e cada uma pede o id da viagem (o código do link).
+- O endereço do projeto e a chave publishable ficam em `lib/supabase-config.ts`. Nunca coloque a chave secret no código.
 
 ## Rodar no seu computador
 
@@ -34,7 +40,7 @@ npm test         # roda os testes (dinheiro, divisão, acerto e Pix)
 | `lib/split.ts` | Divisão igual, por valor exato e por porcentagem, sem perder centavo |
 | `lib/settle.ts` | Saldos e o menor número de transferências (maior devedor paga ao maior credor) |
 | `lib/pix.ts` | Código Pix copia e cola no padrão BR Code do Banco Central (com CRC16) |
-| `lib/store.ts` | Camada de dados única. Hoje usa o navegador; na Fase 2 troca por Supabase só aqui |
+| `lib/store.ts` | Camada de dados única: escolhe entre nuvem (`store-supabase.ts`) e navegador (`store-local.ts`) |
 | `lib/sample.ts` | A viagem de exemplo "Casa de fim de semana" |
 | `tests/` | Testes automáticos, incluindo o resultado esperado do exemplo |
 
