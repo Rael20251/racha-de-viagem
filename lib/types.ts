@@ -42,6 +42,8 @@ export interface Expense {
   currency?: string;
   originalCents?: number;
   rateE6?: number;
+  /** só no aparelho: lançado sem internet, ainda não subiu */
+  pending?: boolean;
 }
 
 export interface Trip {
@@ -61,6 +63,15 @@ export interface Trip {
   /** Vem da nuvem quando quem está usando tem conta */
   meId?: string;
   isCreator?: boolean;
+  /** pessoas que são deste celular/conta (vem da nuvem) */
+  mine?: string[];
+}
+
+export interface LogEntry {
+  at: string;
+  who?: string;
+  action: string;
+  detail?: Record<string, unknown>;
 }
 
 export interface Transfer {

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { OfflineBanner } from "@/components/offline-banner";
 import { SwRegister } from "@/components/sw-register";
+import { ErrorReporter } from "@/components/error-reporter";
+import { Analytics } from "@vercel/analytics/next";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -43,6 +45,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
         </ToastProvider>
         <SwRegister />
+        <ErrorReporter />
+        <Analytics />
       </body>
     </html>
   );

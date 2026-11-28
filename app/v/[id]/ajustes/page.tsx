@@ -182,12 +182,12 @@ export default function TripSettings() {
                     disabled={busy}
                     onClick={() =>
                       twoTap(`rel-${p.id}`, () =>
-                        run(() => store.releasePix(t.id, p.id), `Agora ${p.name} pode cadastrar a chave de novo`).then(() => {}),
+                        run(() => store.releasePix(t.id, p.id), `Nome de ${p.name} liberado. Pode ser escolhido em outro celular`).then(() => {}),
                       )
                     }
                   >
                     <LockOpen aria-hidden />
-                    {confirm === `rel-${p.id}` ? "Toque de novo para liberar" : `Liberar a chave Pix de ${p.name}`}
+                    {confirm === `rel-${p.id}` ? "Toque de novo para liberar" : `Liberar o nome de ${p.name} (trocou de celular)`}
                   </Button>
                 )}
               </li>

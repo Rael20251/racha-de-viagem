@@ -2,7 +2,20 @@
 // e espelhadas pelas funções do banco (supabase/migrations).
 import type { Expense, Person, PixKeyType, Trip, TripKind } from "./types";
 
+export const LOCKED_MESSAGE =
+  'A conta já está no acerto. Para mudar os gastos, toque em "Reabrir a conta" (os Pix marcados como pagos voltam a zero)';
+
+/** Travada: algum Pix já foi marcado como pago ou a conta foi fechada. */
+export function isLocked(t: Trip): boolean {
+  return !!t.closedAt || Object.values(t.paid).some(Boolean);
+}
+
+export function applyReopen(t: Trip): Trip {
+  return { ...t, paid: {}, closedAt: undefined };
+}
+
 export function applyUpsertExpense(t: Trip, expense: Expense, by?: string): Trip {
+  if (isLocked(t)) throw new Error(LOCKED_MESSAGE);
   const old = t.expenses.find((e) => e.id === expense.id);
   const now = new Date().toISOString();
   const next: Expense = old
@@ -17,6 +30,7 @@ export function applyUpsertExpense(t: Trip, expense: Expense, by?: string): Trip
 }
 
 export function applyDeleteExpense(t: Trip, expenseId: string): Trip {
+  if (isLocked(t)) throw new Error(LOCKED_MESSAGE);
   return { ...t, paid: {}, closedAt: undefined, expenses: t.expenses.filter((e) => e.id !== expenseId) };
 }
 

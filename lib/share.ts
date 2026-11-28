@@ -25,3 +25,21 @@ export async function copyText(text: string): Promise<boolean> {
     return ok;
   }
 }
+
+/** Lembrete para o grupo: quem ainda falta pagar quem. */
+export function reminderText(
+  tripName: string,
+  pending: { from: string; to: string; cents: number }[],
+  link: string,
+  money: (cents: number) => string,
+) {
+  if (pending.length === 0) return `"${tripName}": todo mundo já pagou! 🎉 ${link}`;
+  const lines = pending.map((p) => `• ${p.from} → ${p.to}: ${money(p.cents)}`);
+  return [
+    `Oi, gente! Lembrete do acerto de "${tripName}" 💸`,
+    `${pending.length === 1 ? "Falta 1 Pix" : `Faltam ${pending.length} Pix`}:`,
+    ...lines,
+    "",
+    `A chave Pix de cada um está aqui: ${link}`,
+  ].join("\n");
+}

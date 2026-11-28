@@ -19,6 +19,8 @@ import { readReceipt, useAiEnabled } from "@/lib/ai-client";
 import { store } from "@/lib/store";
 import type { Expense, Split, Trip } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { isLocked } from "@/lib/trip-ops";
+import { LockBanner } from "./lock-banner";
 
 type Mode = Split["mode"];
 
@@ -35,6 +37,7 @@ function formatWhen(iso: string) {
 
 export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string | null; expense?: Expense }) {
   const router = useRouter();
+  const locked = isLocked(trip);
   const ids = trip.people.map((p) => p.id);
   const back = `/v/${trip.id}`;
   const nameOf = (pid: string) => trip.people.find((p) => p.id === pid)?.name ?? "alguém que saiu";
@@ -246,12 +249,13 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
                 {error}
               </p>
             )}
-            <Button type="submit" block disabled={saving}>
+            <Button type="submit" block variant="coral" disabled={saving || locked}>
               {expense ? "Salvar" : "Adicionar gasto"}
             </Button>
           </>
         }
       >
+        {locked && <LockBanner tripId={trip.id} closed={!!trip.closedAt} />}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="amount">Valor{foreign ? ` em ${currencyInfo.label.toLowerCase()}` : ""}</Label>
@@ -456,7 +460,10 @@ export function ExpenseForm({ trip, meId, expense }: { trip: Trip; meId: string 
           </p>
         )}
 
-        {expense && (
+        {expense?.pending && (
+          <p className="text-center text-sm font-semibold text-[#6E4A00]">Este gasto ainda está esperando internet para subir.</p>
+        )}
+        {expense && !locked && (
           <Button type="button" variant="danger" onClick={remove}>
             <Trash2 aria-hidden /> {confirmDelete ? "Toque de novo para apagar" : "Apagar gasto"}
           </Button>

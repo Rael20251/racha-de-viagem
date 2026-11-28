@@ -13,7 +13,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { useTrip } from "@/hooks/use-trip";
 import { rememberedPix, rememberPix } from "@/lib/device";
 import { isValidPixKey, normalizePixKey } from "@/lib/pix";
-import { me, store } from "@/lib/store";
+import { isCloud, me, store } from "@/lib/store";
 import type { PixKeyType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -71,8 +71,8 @@ export default function WhoAreYou() {
     const newType = key ? keyType : undefined;
     setSaving(true);
     try {
-      // com conta: liga a pessoa à conta (vale em qualquer aparelho)
-      await store.joinTrip(trip.id, person.id);
+      // reserva o nome para este celular (e para a conta, se tiver)
+      await store.claimPerson(trip.id, person.id);
       if (newKey !== person.pixKey || newType !== person.pixKeyType) {
         await store.setPixKey(trip.id, person.id, newKey, newType);
       }
@@ -107,6 +107,8 @@ export default function WhoAreYou() {
       <div role="radiogroup" aria-label="Seu nome" className="flex flex-col gap-2">
         {trip.people.map((p, i) => {
           const active = selected === p.id;
+          // nome já escolhido em outro celular (só a nuvem sabe)
+          const taken = isCloud && !!p.pixLocked && !(trip.mine ?? []).includes(p.id);
           return (
             <button
               key={p.id}
@@ -123,7 +125,11 @@ export default function WhoAreYou() {
               )}
             >
               <Avatar name={p.name} index={i} />
-              <span className="flex-1 font-semibold">{p.name}</span>
+              <span className="flex flex-1 flex-col">
+                <span className="font-semibold">{p.name}</span>
+                {taken && <span className="text-xs text-muted">já escolhido em outro celular</span>}
+              </span>
+              {taken && !active && <Lock className="size-4 text-muted" aria-hidden />}
               {active && <Check className="size-5 text-brand" aria-hidden />}
             </button>
           );
@@ -152,10 +158,11 @@ export default function WhoAreYou() {
               }}
             />
             {fromMemory && <p className="text-sm text-muted">Preenchemos com a chave que você usou da última vez.</p>}
-            {person.pixLocked && (
+            {person.pixLocked && !(trip.mine ?? []).includes(person.id) && isCloud && (
               <p className="flex items-start gap-2 text-sm text-muted">
                 <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-                Por segurança, só o celular que cadastrou a chave de {person.name} pode trocar.
+                {person.name} já foi escolhido em outro celular. Se é você (trocou de celular?), peça para quem criou a
+                viagem liberar o nome nos Ajustes.
               </p>
             )}
           </div>

@@ -155,6 +155,15 @@ function SignInForm() {
           <Link href="/" className="min-h-11 py-3 text-muted underline">
             Só quero ver como funciona
           </Link>
+          {mode === "criar" && (
+            <p className="text-center text-xs text-muted">
+              Ao criar a conta você concorda com a nossa{" "}
+              <Link href="/privacidade" className="underline">
+                política de privacidade
+              </Link>
+              .
+            </p>
+          )}
         </div>
       </PageShell>
     </form>

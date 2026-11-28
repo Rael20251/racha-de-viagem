@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { applyAddPerson, applyDeleteExpense, applyRemovePerson, applyRenamePerson, applySetPaid, applySetPix, applyUpsertExpense } from "@/lib/trip-ops";
+import { applyAddPerson, applyReopen, isLocked, applyDeleteExpense, applyRemovePerson, applyRenamePerson, applySetPaid, applySetPix, applyUpsertExpense } from "@/lib/trip-ops";
 import { sampleTrip } from "@/lib/sample";
 
 describe("mudanças na viagem", () => {
-  it("lançar ou editar gasto zera os pagos e reabre a conta", () => {
+  it("durante o acerto os gastos ficam travados até reabrir", () => {
     const t = { ...sampleTrip(), paid: { "gabi>bruna": true }, closedAt: "2026-11-28T00:00:00Z" };
     const e = { ...t.expenses[0], amountCents: 90000 };
-    const next = applyUpsertExpense(t, e);
-    expect(next.paid).toEqual({});
-    expect(next.closedAt).toBeUndefined();
+    expect(isLocked(t)).toBe(true);
+    expect(() => applyUpsertExpense(t, e)).toThrow(/Reabrir/);
+    expect(() => applyDeleteExpense(t, "casa")).toThrow(/Reabrir/);
+    const open = applyReopen(t);
+    expect(open.paid).toEqual({});
+    expect(open.closedAt).toBeUndefined();
+    const next = applyUpsertExpense(open, e);
     expect(next.expenses).toHaveLength(4);
     expect(next.expenses[0].amountCents).toBe(90000);
   });

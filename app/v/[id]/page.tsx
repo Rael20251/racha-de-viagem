@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Camera, ChevronRight, Plus, Settings, UserPlus } from "lucide-react";
+import { Camera, ChevronRight, CloudOff, History, Plus, Settings, UserPlus } from "lucide-react";
+import { LockBanner } from "@/components/lock-banner";
+import { isLocked } from "@/lib/trip-ops";
 import { Amount } from "@/components/amount";
 import { Avatar } from "@/components/avatar";
 import { ExpenseIcon } from "@/components/expense-icon";
@@ -71,6 +73,7 @@ export default function TripPanel() {
   const myBalance = bal[meId!] ?? 0;
   const order = trip.people.map((p) => p.id);
   const empty = trip.expenses.length === 0;
+  const locked = isLocked(trip);
 
   return (
     <PageShell
@@ -84,6 +87,13 @@ export default function TripPanel() {
             <UserPlus className="size-4" aria-hidden /> Convidar
           </Link>
           <Link
+            href={`/v/${trip.id}/historico`}
+            aria-label="Histórico de mudanças"
+            className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-brand-soft"
+          >
+            <History className="size-5" aria-hidden />
+          </Link>
+          <Link
             href={`/v/${trip.id}/ajustes`}
             aria-label="Ajustes da viagem"
             className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-brand-soft"
@@ -94,16 +104,22 @@ export default function TripPanel() {
       }
       footer={
         <div className="flex gap-2">
-          {!empty && (
+          {!empty && !locked && (
             <Button asChild variant="outline" className="flex-1">
               <Link href={`/v/${trip.id}/fechar`}>{trip.closedAt ? "Ver o acerto" : "Fechar a conta"}</Link>
             </Button>
           )}
-          <Button asChild variant="coral" className="flex-[1.4]">
-            <Link href={`/v/${trip.id}/gasto/novo`}>
-              <Plus aria-hidden /> Novo gasto
-            </Link>
-          </Button>
+          {locked ? (
+            <Button asChild variant="coral" className="flex-[1.4]">
+              <Link href={`/v/${trip.id}/fechar`}>{trip.closedAt ? "Ver o acerto" : "Continuar o acerto"}</Link>
+            </Button>
+          ) : (
+            <Button asChild variant="coral" className="flex-[1.4]">
+              <Link href={`/v/${trip.id}/gasto/novo`}>
+                <Plus aria-hidden /> Novo gasto
+              </Link>
+            </Button>
+          )}
         </div>
       }
     >
@@ -178,6 +194,8 @@ export default function TripPanel() {
         </Link>
       )}
 
+      {locked && <LockBanner tripId={trip.id} closed={!!trip.closedAt} />}
+
       {empty ? (
         <Card className="flex flex-col items-center gap-2 py-7 text-center">
           <RoadArt className="w-44" />
@@ -215,6 +233,7 @@ export default function TripPanel() {
                           <span className="flex items-center gap-1.5 truncate font-semibold">
                             {e.description}
                             {e.receipt && <Camera className="size-4 shrink-0 text-muted" aria-label="com foto da nota" />}
+                            {e.pending && <CloudOff className="size-4 shrink-0 text-[#6E4A00]" aria-label="esperando internet" />}
                           </span>
                           <span className="truncate text-sm text-muted">
                             {e.payerId === meId ? "Você" : personName(trip, e.payerId)} pagou

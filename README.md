@@ -9,13 +9,19 @@ e o app atualiza sozinho quando alguém lança um gasto. A viagem de exemplo fic
 ## Banco de dados (Supabase)
 
 - O banco está em `supabase/migrations/`. Para recriar, cole cada arquivo no SQL Editor do Supabase,
-  na ordem (`001_inicio.sql`, `002_melhorias.sql`, `003_contas.sql`), e clique em Run.
+  na ordem (`001_inicio.sql`, `002_melhorias.sql`, `003_contas.sql`, `004_confianca.sql`), e clique em Run.
 - Conta (e-mail e senha) só para quem organiza: criar viagem pede conta; os amigos entram pelo link sem cadastro.
   Na fase de teste, a confirmação por e-mail fica desligada (Supabase → Authentication → Sign In / Providers → Email).
 - As fotos das notas ficam no Storage, na pasta pública `notas` (criada pelo `002`).
 - Cada aparelho guarda um código secreto próprio; o banco só guarda uma impressão dele. É assim que
   só o celular de quem cadastrou a chave Pix pode trocá-la, e só quem criou a viagem pode apagá-la.
 - As tabelas ficam fechadas; o app só chama as funções do banco, e cada uma pede o id da viagem (o código do link).
+- `004` traz a parte de confiança: cada nome fica reservado para o celular (ou conta) que o escolheu;
+  só quem paga, quem recebe ou quem criou marca um Pix como pago; depois do primeiro "pago" os gastos
+  travam até alguém tocar em "Reabrir a conta"; tudo vai para o histórico (`trip_log`); e erros do app
+  caem na tabela `app_errors` (guardados por 30 dias).
+- O plano grátis do Supabase pausa o projeto depois de 7 dias parado. A Vercel chama `/api/acordar`
+  uma vez por dia (`vercel.json`) para manter o banco acordado.
 - O endereço do projeto e a chave publishable ficam em `lib/supabase-config.ts`. Nunca coloque a chave secret no código.
 
 ## Rodar no seu computador
@@ -42,6 +48,15 @@ npm test         # roda os testes (dinheiro, divisão, acerto e Pix)
 2. Na Vercel: projeto → **Settings → Environment Variables** → nome `ANTHROPIC_API_KEY`, cole a chave.
 3. Em **Deployments**, clique nos três pontinhos do último e em **Redeploy**.
 Sem a chave, o app funciona igual, só não preenche o gasto pela foto.
+
+### Outros ajustes na Vercel (opcionais)
+
+- **Analytics** → Enable: mostra quantas pessoas abrem o app, sem cookies.
+- `NEXT_PUBLIC_CONTATO`: e-mail de contato que aparece na página de privacidade.
+
+### Testes automáticos
+
+A cada envio para o GitHub, `.github/workflows/testes.yml` roda tipos, lint, testes e build.
 
 ## Como o código está organizado
 

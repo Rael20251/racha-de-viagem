@@ -4,7 +4,7 @@
 // - Com NEXT_PUBLIC_SUPABASE_URL=off, tudo fica só no navegador.
 // A viagem de exemplo fica sempre só no aparelho.
 
-import type { Expense, Person, PixKeyType, Trip } from "./types";
+import type { Expense, LogEntry, Person, PixKeyType, Trip } from "./types";
 import type { TripFields } from "./trip-ops";
 import { createLocalStore } from "./store-local";
 import { createSupabaseStore } from "./store-supabase";
@@ -24,8 +24,12 @@ export interface TripStore {
   removePerson(tripId: string, personId: string): Promise<void>;
   /** Cadastra a chave Pix (só o aparelho que cadastrou primeiro pode trocar). */
   setPixKey(tripId: string, personId: string, key?: string, type?: PixKeyType): Promise<void>;
-  /** Liga a conta de quem organiza à pessoa escolhida (sem conta, não faz nada). */
-  joinTrip(tripId: string, personId: string): Promise<void>;
+  /** "Quem é você?": reserva o nome para este celular (e para a conta, se tiver). */
+  claimPerson(tripId: string, personId: string): Promise<void>;
+  /** Destrava os gastos e zera os "pago". */
+  reopenTrip(tripId: string): Promise<void>;
+  /** Histórico de mudanças (mais novo primeiro). */
+  getLog(tripId: string): Promise<LogEntry[]>;
   /** Viagens criadas neste aparelho antes de entrar na conta passam para a conta. */
   claimCreatedTrips(): Promise<void>;
   /** Quem criou a viagem libera a chave de alguém para ser cadastrada de novo. */
@@ -76,7 +80,9 @@ export const store: TripStore & { forgetTrip(tripId: string): Promise<void> } = 
   removePerson: (id, pid) => pick(id).removePerson(id, pid),
   setPixKey: (id, pid, key, type) => pick(id).setPixKey(id, pid, key, type),
   releasePix: (id, pid) => pick(id).releasePix(id, pid),
-  joinTrip: (id, pid) => pick(id).joinTrip(id, pid),
+  claimPerson: (id, pid) => pick(id).claimPerson(id, pid),
+  reopenTrip: (id) => pick(id).reopenTrip(id),
+  getLog: (id) => pick(id).getLog(id),
   claimCreatedTrips: () => (cloud ? cloud.claimCreatedTrips() : local.claimCreatedTrips()),
   upsertExpense: (id, e, by) => pick(id).upsertExpense(id, e, by),
   deleteExpense: (id, eid) => pick(id).deleteExpense(id, eid),
@@ -120,3 +126,4 @@ export const upsertExpense = store.upsertExpense;
 export const deleteExpense = store.deleteExpense;
 export const setPaid = store.setPaid;
 export const closeTrip = store.closeTrip;
+export const reopenTrip = store.reopenTrip;

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { confetti } from "@/lib/confetti";
 import { CountUp } from "@/components/count-up";
 import { TripScene, tripTheme } from "@/components/trip-theme";
-import { MessageCircle, PartyPopper } from "lucide-react";
+import { ImageDown, MessageCircle, PartyPopper } from "lucide-react";
+import { shareCard } from "@/lib/share-card";
+import { useToast } from "@/components/ui/toast";
 import { Avatar } from "@/components/avatar";
 import { PageShell } from "@/components/page-shell";
 import { Loading, TripNotFound } from "@/components/states";
@@ -20,6 +22,8 @@ import { tripUrl, whatsappUrl } from "@/lib/share";
 export default function Closed() {
   const { id } = useParams<{ id: string }>();
   const { loading, trip } = useTrip(id);
+  const toast = useToast();
+  const [making, setMaking] = useState(false);
   const ready = !loading && !!trip;
   useEffect(() => {
     if (ready) confetti(150);
@@ -36,7 +40,25 @@ export default function Closed() {
     <PageShell
       footer={
         <>
-          <Button asChild block>
+          <Button
+            block
+            variant="coral"
+            disabled={making}
+            onClick={async () => {
+              setMaking(true);
+              try {
+                const r = await shareCard(trip);
+                if (r === "downloaded") toast("Imagem salva! Agora é só postar");
+              } catch {
+                toast("Não deu para criar a imagem");
+              } finally {
+                setMaking(false);
+              }
+            }}
+          >
+            <ImageDown aria-hidden /> {making ? "Criando a imagem..." : "Compartilhar o cartão da viagem"}
+          </Button>
+          <Button asChild variant="outline" block>
             <a href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
               <MessageCircle aria-hidden /> Compartilhar no WhatsApp
             </a>

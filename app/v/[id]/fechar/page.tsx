@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, MessageCircle } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { Loading, TripNotFound } from "@/components/states";
 import { TransferCard } from "@/components/transfer-card";
@@ -14,6 +14,8 @@ import { personIndex, useTrip } from "@/hooks/use-trip";
 import { settle, transferKey } from "@/lib/settle";
 import { closeTrip, setPaid } from "@/lib/store";
 import { confetti } from "@/lib/confetti";
+import { formatBRL } from "@/lib/money";
+import { reminderText, tripUrl, whatsappUrl } from "@/lib/share";
 
 export default function CloseBill() {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +35,10 @@ export default function CloseBill() {
   const myReceives = meId ? transfers.filter((t) => t.toId === meId) : [];
   const others = transfers.filter((t) => !meId || (t.fromId !== meId && t.toId !== meId));
   const tripNow = trip;
+  const nameOf = (pid: string) => trip.people.find((p) => p.id === pid)?.name ?? "?";
+  const pending = transfers
+    .filter((t) => !trip.paid[transferKey(t)])
+    .map((t) => ({ from: nameOf(t.fromId), to: nameOf(t.toId), cents: t.amountCents }));
 
   // eslint-disable-next-line react/display-name -- função que monta cada cartão, não um componente
   const card = (mode: "pay" | "receive" | "other") => (t: (typeof transfers)[number]) => {
@@ -150,6 +156,14 @@ export default function CloseBill() {
               <h2 className="font-display text-lg font-bold">{meId ? "Entre os outros" : "Quem paga quem"}</h2>
               <Card className="flex flex-col divide-y divide-line py-1">{others.map(card("other"))}</Card>
             </section>
+          )}
+
+          {!allPaid && (
+            <Button asChild variant="outline" block>
+              <a href={whatsappUrl(reminderText(trip.name, pending, tripUrl(trip.id), formatBRL))} target="_blank" rel="noopener noreferrer">
+                <MessageCircle aria-hidden /> Lembrar o grupo no WhatsApp
+              </a>
+            </Button>
           )}
 
           <p className="text-center text-sm text-muted">

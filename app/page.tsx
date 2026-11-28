@@ -61,6 +61,9 @@ export default function Home() {
               Ver um exemplo pronto
             </Button>
           )}
+          <Link href="/privacidade" className="py-1 text-center text-xs text-muted underline">
+            Privacidade e seus dados
+          </Link>
         </>
       }
     >
